@@ -17,6 +17,12 @@ public class ParametroComunitario {
     public ParametroComunitario() {
     }
 
+    public ParametroComunitario(String clave, String valor, String descripcion) {
+        this.clave = clave;
+        this.valor = valor;
+        this.descripcion = descripcion;
+    }
+
     public String getClave() { return clave; }
     public void setClave(String clave) { this.clave = clave; }
     public String getValor() { return valor; }

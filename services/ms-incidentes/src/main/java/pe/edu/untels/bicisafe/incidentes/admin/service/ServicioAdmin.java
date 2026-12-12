@@ -1,0 +1,19 @@
+package pe.edu.untels.bicisafe.incidentes.admin.service;
+
+import java.util.List;
+
+import pe.edu.untels.bicisafe.incidentes.admin.dto.ActualizarParametroRequest;
+import pe.edu.untels.bicisafe.incidentes.admin.dto.CambioParametroResponse;
+import pe.edu.untels.bicisafe.incidentes.admin.dto.ParametroResponse;
+import pe.edu.untels.bicisafe.usuarios.seguridad.UsuarioAutenticado;
+
+/** Administrative operations restricted to the ADMIN role. */
+public interface ServicioAdmin {
+
+    /** HU-18: Parámetros comunitarios */
+    List<ParametroResponse> listarParametros();
+
+    ParametroResponse actualizarParametro(String clave, ActualizarParametroRequest solicitud, UsuarioAutenticado admin);
+
+    List<CambioParametroResponse> historialParametros();
+}
