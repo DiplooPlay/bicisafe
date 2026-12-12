@@ -5,10 +5,12 @@ interface NavbarProps {
   onSelectTab: (tab: string) => void;
   usuario?: { correo: string | null; nombre: string | null } | null;
   userEmail?: string | null;
+  /** Rol de la sesión; el enlace de administración solo aparece para ADMIN. */
+  rol?: string | null;
   onLogout: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ currentTab, onSelectTab, usuario, userEmail, onLogout }) => {
+export const Navbar: React.FC<NavbarProps> = ({ currentTab, onSelectTab, usuario, userEmail, rol, onLogout }) => {
   const emailAMostrar = usuario?.correo || userEmail;
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-b border-surface-container">
@@ -46,6 +48,18 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, onSelectTab, usuario
               <span>Incidencias</span>
               <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
             </button>
+            {rol === 'ADMIN' && (
+              <button
+                onClick={() => onSelectTab('admin')}
+                className={`px-3.5 py-1.5 rounded-full font-label-md text-xs sm:text-sm transition-colors cursor-pointer ${
+                  currentTab === 'admin'
+                    ? 'bg-surface-container-high text-primary font-bold shadow-xs'
+                    : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'
+                }`}
+              >
+                Administración
+              </button>
+            )}
           </nav>
         </div>
 

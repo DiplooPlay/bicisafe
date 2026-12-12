@@ -39,5 +39,6 @@ public interface ServicioParametros {
 
     int vigenciaMinutosCategoria(String codigo);
 
+    /** A deactivated category cannot be used for new reports; old reports are untouched. */
     boolean categoriaActiva(String codigo);
 }

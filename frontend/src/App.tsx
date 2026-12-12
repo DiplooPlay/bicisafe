@@ -11,6 +11,7 @@ import VerificarCorreo from './pages/VerificarCorreo';
 import RecuperarPassword from './pages/RecuperarPassword';
 import RestablecerPassword from './pages/RestablecerPassword';
 import Perfil from './pages/Perfil';
+import PanelAdmin from './pages/PanelAdmin';
 import {
   fetchIncidentesActivos,
   fetchTodosIncidentes,
@@ -24,7 +25,7 @@ import { ProveedorSesion, useSesion } from './context/SesionContext';
 import { Incident } from './types';
 import { RutaPlanificada } from './types/rutas';
 
-type Vista = 'mapa' | 'validar' | 'reportar' | 'login' | 'registro' | 'verificar' | 'recuperar' | 'restablecer' | 'perfil';
+type Vista = 'mapa' | 'validar' | 'reportar' | 'login' | 'registro' | 'verificar' | 'recuperar' | 'restablecer' | 'perfil' | 'admin';
 
 interface ContenidoAppProps {
   tokenVerificacion: string | null;
@@ -38,6 +39,7 @@ interface ContenidoAppProps {
  */
 const ContenidoApp: React.FC<ContenidoAppProps> = ({ tokenVerificacion, tokenRestablecer }) => {
   const { token, usuario, cerrarSesion } = useSesion();
+  const esAdmin = usuario?.rol === 'ADMIN';
   const [vista, setVista] = useState<Vista>(
     tokenRestablecer ? 'restablecer' : (tokenVerificacion ? 'verificar' : 'mapa')
   );
@@ -253,11 +255,14 @@ const ContenidoApp: React.FC<ContenidoAppProps> = ({ tokenVerificacion, tokenRes
             abrirValidarOCuenta();
           } else if (tab === 'login' && usuario) {
             showNotification('Ya tienes sesión activa. Usa el botón de salir en la barra superior.');
+          } else if (tab === 'admin' && !esAdmin) {
+            showNotification('El panel de administración es exclusivo para ADMIN.');
           } else {
             setVista(tab as Vista);
           }
         }}
         usuario={{ correo: usuario?.correo ?? null, nombre: usuario?.nombre ?? null }}
+        rol={usuario?.rol ?? null}
         onLogout={manejarLogout}
       />
 
@@ -370,6 +375,11 @@ const ContenidoApp: React.FC<ContenidoAppProps> = ({ tokenVerificacion, tokenRes
             onLogout={manejarLogout}
             showNotification={showNotification}
           />
+        )}
+
+        {/* TAB: PANEL ADMIN (Sprint 4, solo rol ADMIN) */}
+        {vista === 'admin' && esAdmin && (
+          <PanelAdmin onVolverAlMapa={() => setVista('mapa')} />
         )}
 
         {/* TAB: REGISTRO (HU5) */}

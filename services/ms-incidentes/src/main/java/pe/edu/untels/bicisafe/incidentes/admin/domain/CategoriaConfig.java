@@ -21,6 +21,14 @@ public class CategoriaConfig {
     public CategoriaConfig() {
     }
 
+    public CategoriaConfig(String codigo, String nombre, String icono, int vigenciaMinutos, boolean activa) {
+        this.codigo = codigo;
+        this.nombre = nombre;
+        this.icono = icono;
+        this.vigenciaMinutos = vigenciaMinutos;
+        this.activa = activa;
+    }
+
     public String getCodigo() { return codigo; }
     public void setCodigo(String codigo) { this.codigo = codigo; }
     public String getNombre() { return nombre; }

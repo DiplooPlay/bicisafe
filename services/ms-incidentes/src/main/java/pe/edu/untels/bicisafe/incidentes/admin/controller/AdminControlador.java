@@ -1,0 +1,56 @@
+package pe.edu.untels.bicisafe.incidentes.admin.controller;
+
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+
+import jakarta.validation.Valid;
+import pe.edu.untels.bicisafe.incidentes.admin.dto.ActualizarParametroRequest;
+import pe.edu.untels.bicisafe.incidentes.admin.dto.CambioParametroResponse;
+import pe.edu.untels.bicisafe.incidentes.admin.dto.ParametroResponse;
+import pe.edu.untels.bicisafe.incidentes.admin.service.ServicioAdmin;
+import pe.edu.untels.bicisafe.usuarios.seguridad.UsuarioAutenticado;
+
+/**
+ * REST API for the ADMIN panel. Every route under /api/v1/admin is restricted to the
+ * ADMIN role by security configuration.
+ *
+ * @apiv1.tag HU-18: Parámetros comunitarios
+ */
+@RestController
+@RequestMapping("/api/v1/admin")
+@ConditionalOnProperty(name = "app.modulo", havingValue = "incidentes")
+public class AdminControlador {
+
+    private final ServicioAdmin servicioAdmin;
+
+    public AdminControlador(ServicioAdmin servicioAdmin) {
+        this.servicioAdmin = servicioAdmin;
+    }
+
+    @GetMapping("/parametros")
+    public List<ParametroResponse> listarParametros() {
+        return servicioAdmin.listarParametros();
+    }
+
+    @PutMapping("/parametros")
+    @ResponseStatus(HttpStatus.OK)
+    public ParametroResponse actualizarParametro(
+            @Valid @RequestBody ActualizarParametroRequest solicitud,
+            @AuthenticationPrincipal UsuarioAutenticado admin) {
+        return servicioAdmin.actualizarParametro(solicitud.clave(), solicitud, admin);
+    }
+
+    @GetMapping("/parametros/historial")
+    public List<CambioParametroResponse> historialParametros() {
+        return servicioAdmin.historialParametros();
+    }
+}
