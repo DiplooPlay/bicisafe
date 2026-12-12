@@ -3,23 +3,32 @@ package pe.edu.untels.bicisafe.incidentes.admin.service;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import pe.edu.untels.bicisafe.incidentes.admin.domain.CambioParametro;
+import pe.edu.untels.bicisafe.incidentes.admin.domain.CategoriaConfig;
 import pe.edu.untels.bicisafe.incidentes.admin.domain.ParametroComunitario;
 import pe.edu.untels.bicisafe.incidentes.admin.dto.ActualizarParametroRequest;
 import pe.edu.untels.bicisafe.incidentes.admin.dto.CambioParametroResponse;
+import pe.edu.untels.bicisafe.incidentes.admin.dto.CategoriaRequest;
+import pe.edu.untels.bicisafe.incidentes.admin.dto.CategoriaResponse;
 import pe.edu.untels.bicisafe.incidentes.admin.dto.ParametroResponse;
 import pe.edu.untels.bicisafe.incidentes.admin.repository.CambioParametroRepository;
+import pe.edu.untels.bicisafe.incidentes.admin.repository.CategoriaConfigRepository;
 import pe.edu.untels.bicisafe.incidentes.admin.repository.ParametroComunitarioRepository;
 import pe.edu.untels.bicisafe.compartido.excepcion.EntradaInvalidaExcepcion;
 import pe.edu.untels.bicisafe.compartido.excepcion.RecursoNoEncontradoExcepcion;
+import pe.edu.untels.bicisafe.compartido.excepcion.ValorDuplicadoExcepcion;
 import pe.edu.untels.bicisafe.usuarios.seguridad.UsuarioAutenticado;
 
 /**
- * ADMIN parameter and audit service (HU-18).
+ * ADMIN parameter, audit and category service (HU-18 + HU-19).
+ *
+ * <p>Category deactivation never deletes or rewrites existing incidents: reports are
+ * stored with their original category code.
  *
  * <p>Each parameter change is recorded in the audit log so ADMIN can track who
  * changed what and when.
@@ -30,12 +39,15 @@ public class ServicioAdminImpl implements ServicioAdmin {
 
     private final ParametroComunitarioRepository parametroRepository;
     private final CambioParametroRepository cambioRepository;
+    private final CategoriaConfigRepository categoriaRepository;
 
     public ServicioAdminImpl(
             ParametroComunitarioRepository parametroRepository,
-            CambioParametroRepository cambioRepository) {
+            CambioParametroRepository cambioRepository,
+            CategoriaConfigRepository categoriaRepository) {
         this.parametroRepository = parametroRepository;
         this.cambioRepository = cambioRepository;
+        this.categoriaRepository = categoriaRepository;
     }
 
     @Override
@@ -81,6 +93,54 @@ public class ServicioAdminImpl implements ServicioAdmin {
                         c.getId(), c.getClave(), c.getValorAnterior(), c.getValorNuevo(),
                         c.getUsuarioNombre(), c.getFechaCambio()))
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CategoriaResponse> listarCategorias() {
+        return categoriaRepository.findAll().stream()
+                .sorted(Comparator.comparing(CategoriaConfig::getCodigo))
+                .map(ServicioAdminImpl::respuesta)
+                .toList();
+    }
+
+    @Override
+    public CategoriaResponse crearCategoria(CategoriaRequest solicitud) {
+        String codigo = solicitud.codigo() == null ? "" : solicitud.codigo().trim().toUpperCase(Locale.ROOT);
+        if (codigo.isBlank()) {
+            throw new EntradaInvalidaExcepcion("El código de la categoría es obligatorio.");
+        }
+        if (categoriaRepository.existsById(codigo)) {
+            throw new ValorDuplicadoExcepcion("codigo", "Ya existe una categoría con ese código.");
+        }
+        CategoriaConfig categoria = new CategoriaConfig(
+                codigo,
+                solicitud.nombre().trim(),
+                solicitud.icono(),
+                solicitud.vigenciaMinutos() == null ? 120 : solicitud.vigenciaMinutos(),
+                solicitud.activa() == null || solicitud.activa());
+        return respuesta(categoriaRepository.save(categoria));
+    }
+
+    @Override
+    public CategoriaResponse actualizarCategoria(String codigo, CategoriaRequest solicitud) {
+        CategoriaConfig categoria = categoriaRepository.findById(codigo.toUpperCase(Locale.ROOT))
+                .orElseThrow(() -> new RecursoNoEncontradoExcepcion("codigo", "Categoría no encontrada: " + codigo));
+        categoria.setNombre(solicitud.nombre() == null ? categoria.getNombre() : solicitud.nombre().trim());
+        categoria.setIcono(solicitud.icono());
+        if (solicitud.vigenciaMinutos() != null) {
+            categoria.setVigenciaMinutos(solicitud.vigenciaMinutos());
+        }
+        if (solicitud.activa() != null) {
+            categoria.setActiva(solicitud.activa());
+        }
+        return respuesta(categoriaRepository.save(categoria));
+    }
+
+    private static CategoriaResponse respuesta(CategoriaConfig categoria) {
+        return new CategoriaResponse(
+                categoria.getCodigo(), categoria.getNombre(), categoria.getIcono(),
+                categoria.getVigenciaMinutos(), categoria.isActiva());
     }
 
     private static void validarValor(String clave, String valor) {
