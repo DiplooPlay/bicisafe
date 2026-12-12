@@ -1,6 +1,5 @@
 package pe.edu.untels.bicisafe.usuarios.seguridad;
 
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -24,7 +23,6 @@ import pe.edu.untels.bicisafe.usuarios.config.CuerpoError;
  */
 @Configuration
 @EnableWebSecurity
-@EnableConfigurationProperties(JwtPropiedades.class)
 public class ConfiguracionSeguridad {
 
     /** Auth + visitor stories (E2 route planning) are public; the rest requires a JWT. */
