@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Perfil } from './Perfil';
 import * as apiModule from '../services/api';
@@ -72,6 +72,32 @@ describe('Perfil (HU-04)', () => {
     expect(perfil.historialReportes[0].title).toBe('Bache peligroso en ciclo vía');
     expect(perfil.historialReportes[0].locationName).toBe('Av. Revolución con Central');
     expect(perfil.historialReportes[0].status).toBe('CONFIRMED');
+  });
+
+  it('permite eliminar la cuenta y sus rutas guardadas con confirmación (RNF-10)', async () => {
+    vi.mocked(apiModule.peticionApi).mockResolvedValue({ mensaje: 'Cuenta eliminada' } as any);
+    const volver = vi.fn();
+    const notificar = vi.fn();
+
+    render(
+      <Perfil
+        onVolverAlMapa={volver}
+        onLogout={vi.fn()}
+        showNotification={notificar}
+      />
+    );
+
+    await waitFor(() => expect(screen.getByText('Eliminar cuenta y rutas')).toBeInTheDocument());
+    fireEvent.click(screen.getByText('Eliminar cuenta y rutas'));
+    fireEvent.click(screen.getByText('Sí, eliminar definitivamente'));
+
+    await waitFor(() => expect(apiModule.peticionApi).toHaveBeenCalledWith({
+      path: '/api/usuarios/me',
+      method: 'DELETE',
+      token: 'fake-jwt-token',
+    }));
+    expect(volver).toHaveBeenCalled();
+    expect(notificar).toHaveBeenCalledWith(expect.stringContaining('eliminadas'));
   });
 
   it('renderiza correctamente el perfil y los reportes mapeados en pantalla', async () => {

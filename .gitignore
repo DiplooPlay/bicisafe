@@ -37,7 +37,7 @@ build/
 .env.local
 
 ### Documentación y notas internas ###
-docs/
+# docs/cambios/ es parte oficial del repositorio
 historias-pendientes/
 
 ### Prototipos de diseño (Google Stitch) ###
