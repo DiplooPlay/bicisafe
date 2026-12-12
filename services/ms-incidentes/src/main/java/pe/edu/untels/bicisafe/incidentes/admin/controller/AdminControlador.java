@@ -1,7 +1,9 @@
 package pe.edu.untels.bicisafe.incidentes.admin.controller;
 
+import java.time.Instant;
 import java.util.List;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,6 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -19,6 +22,8 @@ import pe.edu.untels.bicisafe.incidentes.admin.dto.ActualizarParametroRequest;
 import pe.edu.untels.bicisafe.incidentes.admin.dto.CambioParametroResponse;
 import pe.edu.untels.bicisafe.incidentes.admin.dto.CategoriaRequest;
 import pe.edu.untels.bicisafe.incidentes.admin.dto.CategoriaResponse;
+import pe.edu.untels.bicisafe.incidentes.admin.dto.EstadisticasIncidentesResponse;
+import pe.edu.untels.bicisafe.incidentes.admin.dto.EstadisticasUsuariosResponse;
 import pe.edu.untels.bicisafe.incidentes.admin.dto.ParametroResponse;
 import pe.edu.untels.bicisafe.incidentes.admin.service.ServicioAdmin;
 import pe.edu.untels.bicisafe.usuarios.seguridad.UsuarioAutenticado;
@@ -76,5 +81,19 @@ public class AdminControlador {
             @PathVariable String codigo,
             @Valid @RequestBody CategoriaRequest solicitud) {
         return servicioAdmin.actualizarCategoria(codigo, solicitud);
+    }
+
+    /* ---- HU-20: Estadísticas ---- */
+
+    @GetMapping("/estadisticas/incidentes")
+    public EstadisticasIncidentesResponse estadisticasIncidentes(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant desde,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant hasta) {
+        return servicioAdmin.estadisticasIncidentes(desde, hasta);
+    }
+
+    @GetMapping("/estadisticas/usuarios")
+    public EstadisticasUsuariosResponse estadisticasUsuarios() {
+        return servicioAdmin.estadisticasUsuarios();
     }
 }
