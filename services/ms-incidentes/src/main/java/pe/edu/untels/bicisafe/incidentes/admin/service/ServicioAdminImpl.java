@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,13 +17,19 @@ import pe.edu.untels.bicisafe.incidentes.admin.dto.ActualizarParametroRequest;
 import pe.edu.untels.bicisafe.incidentes.admin.dto.CambioParametroResponse;
 import pe.edu.untels.bicisafe.incidentes.admin.dto.CategoriaRequest;
 import pe.edu.untels.bicisafe.incidentes.admin.dto.CategoriaResponse;
+import pe.edu.untels.bicisafe.incidentes.admin.dto.EstadisticasIncidentesResponse;
+import pe.edu.untels.bicisafe.incidentes.admin.dto.EstadisticasUsuariosResponse;
 import pe.edu.untels.bicisafe.incidentes.admin.dto.ParametroResponse;
 import pe.edu.untels.bicisafe.incidentes.admin.repository.CambioParametroRepository;
 import pe.edu.untels.bicisafe.incidentes.admin.repository.CategoriaConfigRepository;
 import pe.edu.untels.bicisafe.incidentes.admin.repository.ParametroComunitarioRepository;
+import pe.edu.untels.bicisafe.incidentes.domain.Incidente;
+import pe.edu.untels.bicisafe.incidentes.repository.IncidenteRepository;
 import pe.edu.untels.bicisafe.compartido.excepcion.EntradaInvalidaExcepcion;
 import pe.edu.untels.bicisafe.compartido.excepcion.RecursoNoEncontradoExcepcion;
 import pe.edu.untels.bicisafe.compartido.excepcion.ValorDuplicadoExcepcion;
+import pe.edu.untels.bicisafe.compartido.geo.DistritosLima;
+import pe.edu.untels.bicisafe.usuarios.repository.UsuarioRepository;
 import pe.edu.untels.bicisafe.usuarios.seguridad.UsuarioAutenticado;
 
 /**
@@ -40,14 +48,20 @@ public class ServicioAdminImpl implements ServicioAdmin {
     private final ParametroComunitarioRepository parametroRepository;
     private final CambioParametroRepository cambioRepository;
     private final CategoriaConfigRepository categoriaRepository;
+    private final IncidenteRepository incidenteRepository;
+    private final UsuarioRepository usuarioRepository;
 
     public ServicioAdminImpl(
             ParametroComunitarioRepository parametroRepository,
             CambioParametroRepository cambioRepository,
-            CategoriaConfigRepository categoriaRepository) {
+            CategoriaConfigRepository categoriaRepository,
+            IncidenteRepository incidenteRepository,
+            UsuarioRepository usuarioRepository) {
         this.parametroRepository = parametroRepository;
         this.cambioRepository = cambioRepository;
         this.categoriaRepository = categoriaRepository;
+        this.incidenteRepository = incidenteRepository;
+        this.usuarioRepository = usuarioRepository;
     }
 
     @Override
@@ -135,6 +149,45 @@ public class ServicioAdminImpl implements ServicioAdmin {
             categoria.setActiva(solicitud.activa());
         }
         return respuesta(categoriaRepository.save(categoria));
+    }
+
+    /* ---- HU-20: Estadísticas ---- */
+
+    @Override
+    @Transactional(readOnly = true)
+    public EstadisticasIncidentesResponse estadisticasIncidentes(Instant desde, Instant hasta) {
+        Instant inicio = desde != null ? desde : Instant.EPOCH;
+        Instant fin = hasta != null ? hasta : Instant.now();
+        if (inicio.isAfter(fin)) {
+            throw new EntradaInvalidaExcepcion("La fecha 'desde' no puede ser posterior a 'hasta'.");
+        }
+
+        Map<String, Long> porDistrito = new TreeMap<>();
+        Map<String, Long> porCategoria = new TreeMap<>();
+        Map<String, Long> porEstado = new TreeMap<>();
+        List<Incidente> incidentes = incidenteRepository.findByFechaCreacionBetween(inicio, fin);
+        for (Incidente incidente : incidentes) {
+            porDistrito.merge(incidente.getDistrito() != null && !incidente.getDistrito().isBlank()
+                    ? incidente.getDistrito()
+                    : DistritosLima.detectar(incidente.getUbicacionTexto()), 1L, Long::sum);
+            porCategoria.merge(String.valueOf(incidente.getCategoria()), 1L, Long::sum);
+            porEstado.merge(String.valueOf(incidente.getEstado()), 1L, Long::sum);
+        }
+        return new EstadisticasIncidentesResponse(
+                incidentes.size(), porDistrito, porCategoria, porEstado, inicio, fin);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public EstadisticasUsuariosResponse estadisticasUsuarios() {
+        Map<String, Long> porRol = new TreeMap<>();
+        Map<String, Long> porEstado = new TreeMap<>();
+        var usuarios = usuarioRepository.findAll();
+        for (var usuario : usuarios) {
+            porRol.merge(String.valueOf(usuario.getRol()), 1L, Long::sum);
+            porEstado.merge(String.valueOf(usuario.getEstado()), 1L, Long::sum);
+        }
+        return new EstadisticasUsuariosResponse(usuarios.size(), porRol, porEstado);
     }
 
     private static CategoriaResponse respuesta(CategoriaConfig categoria) {
